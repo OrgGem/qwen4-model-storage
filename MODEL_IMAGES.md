@@ -6,8 +6,9 @@ Các image OCI chỉ chứa dữ liệu và giấy phép của model. Máy chạ
 Dockerfile và volume `/models` có sẵn trong repo.
 
 Khi đẩy thay đổi workflow hoặc script, job `check-source` chỉ kiểm tra metadata,
-giấy phép, header GGUF và 1 KiB ở mỗi đầu file. Chỉ thao tác **Run workflow** mới
-đóng gói toàn bộ model và ghi vào GHCR.
+giấy phép, header GGUF và 1 KiB ở mỗi đầu file. Nếu commit cuối thay đổi workflow
+hoặc script có `[verify-model]` trong thông điệp, job còn tải đủ model, tạo và kiểm tra
+từng image OCI trên đĩa tạm của runner. Chỉ **Run workflow** mới ghi vào GHCR.
 
 ## Chạy trên GitHub
 

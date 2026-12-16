@@ -40,7 +40,7 @@ def digest(path, whole=None):
     return part.hexdigest()
 
 
-def push(image, path, license_file):
+def push(image, path, license_file, *, local=False):
     """Pack a single uncompressed layer. No Docker daemon or image cache needed."""
     layer = path.parent / "layer.tar"
     with tarfile.open(layer, "w", format=tarfile.USTAR_FORMAT) as archive:
@@ -63,6 +63,18 @@ def push(image, path, license_file):
         "--export-manifest", "image.json", image,
         "layer.tar:application/vnd.oci.image.layer.v1.tar",
     ]
+    if local:
+        # Keep at most two copies of one part on the GitHub runner.
+        if path.name == "chunk":
+            path.unlink()
+        with tempfile.TemporaryDirectory(dir=path.parent) as layout:
+            subprocess.run([*command, "--oci-layout-path", layout], cwd=path.parent, check=True)
+            blob = Path(layout) / "blobs" / "sha256" / layer_id.split(":")[1]
+            if "sha256:" + digest(blob) != layer_id:
+                raise ValueError(f"Invalid local layer for {image}")
+        layer.unlink()
+        return "sha256:" + digest(path.parent / "image.json")
+
     for attempt in range(3):
         if subprocess.run(command, cwd=path.parent).returncode == 0:
             break
@@ -120,7 +132,7 @@ def check_source(revision, work):
         print(f"::notice::Verified ranges for {name} ({size} bytes, revision {commit})")
 
 
-def publish(repo, revision, part_size, work):
+def build(repo, revision, part_size, work, *, local=False):
     commit, entries, base = source(revision, work)
     license_file = work / "LICENSE"
     tag = f"ud-iq2-xs-{commit[:12]}-{part_size // 1_000_000}mb"
@@ -140,15 +152,19 @@ def publish(repo, revision, part_size, work):
             if end + 1 == size and whole.hexdigest() != lfs["sha256"]:
                 raise ValueError(f"Hugging Face SHA-256 mismatch for {name}")
             part_tag = f"{tag}-f{number}-p{i:03d}"
-            image_id = push(f"{repo}:{part_tag}", chunk, license_file)
+            image_id = push(f"{repo}:{part_tag}", chunk, license_file, local=local)
             parts.append({"tag": part_tag, "digest": image_id, "size": length, "sha256": sha})
-            chunk.unlink()
+            chunk.unlink(missing_ok=True)
+        print(f"::notice::Verified {name}: {len(parts)} images, SHA-256 {whole.hexdigest()}")
         index["files"][name] = {"size": size, "sha256": lfs["sha256"], "parts": parts}
 
     # Only advertise a complete set after all three upstream SHA-256 checks.
     manifest = work / "manifest.json"
     manifest.write_text(json.dumps(index, indent=2) + "\n")
-    index_id = push(f"{repo}:{tag}", manifest, license_file)
+    index_id = push(f"{repo}:{tag}", manifest, license_file, local=local)
+    if local:
+        print("::notice::Verified temporary OCI images and index. No registry upload.")
+        return
     report = (f"### Qwen4 UD-IQ2_XS + mmproj-F16\n\nSource: {MODEL} @ `{commit}`\n\n"
               f"Index: `{repo}:{tag}`\n\n"
               f"```bash\npython3 scripts/model_images.py restore {repo}@{index_id} "
@@ -227,6 +243,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("check")
+    commands.add_parser("verify")
     package = commands.add_parser("publish")
     package.add_argument("repo")
     package.add_argument("--revision", default="main")
@@ -238,10 +255,12 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         if args.command == "check":
             check_source("main", Path(tmp))
+        elif args.command == "verify":
+            build("local/qwen4", "main", 4_800_000_000, Path(tmp), local=True)
         elif args.command == "publish":
             if not 500 <= args.part_mb <= 4800:
                 parser.error("--part-mb must be between 500 and 4800")
-            publish(args.repo, args.revision, args.part_mb * 1_000_000, Path(tmp))
+            build(args.repo, args.revision, args.part_mb * 1_000_000, Path(tmp))
         else:
             restore(args.image, args.dest, Path(tmp))
 
