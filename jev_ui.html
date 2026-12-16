@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Jev Decision Studio — Qwen4 Local</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+
+      --bg-light: #f5f7fb;
+      --bg-dark: #0e1117;
+      --surface-light: #ffffff;
+      --surface-dark: #161b24;
+      --surface-2-light: #eef2f7;
+      --surface-2-dark: #1f2633;
+      --border-light: #d8e0ec;
+      --border-dark: #2c3547;
+      --text-light: #131a26;
+      --text-dark: #edf2f9;
+      --muted-light: #566378;
+      --muted-dark: #97a5bc;
+
+      --brand-light: #2563eb;
+      --brand-dark: #60a5fa;
+      --brand-text-light: #ffffff;
+      --brand-text-dark: #071324;
+      --ok-light: #15803d;
+      --ok-dark: #4ade80;
+      --err-light: #b91c1c;
+      --err-dark: #f87171;
+      --warn-light: #b45309;
+      --warn-dark: #fbbf24;
+
+      /* Fallback defaults for browsers without light-dark() */
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-2: var(--surface-2-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --brand: var(--brand-light);
+      --brand-text: var(--brand-text-light);
+      --ok: var(--ok-light);
+      --err: var(--err-light);
+      --warn: var(--warn-light);
+      --scrollbar-track: #e6ebf2;
+      --scrollbar-thumb: #68758b;
+
+      @media (prefers-color-scheme: dark) {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-2: var(--surface-2-dark);
+        --border: var(--border-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --brand: var(--brand-dark);
+        --brand-text: var(--brand-text-dark);
+        --ok: var(--ok-dark);
+        --err: var(--err-dark);
+        --warn: var(--warn-dark);
+        --scrollbar-track: #181e29;
+        --scrollbar-thumb: #7b8aa3;
+      }
+
+      @supports (color: light-dark(white, black)) {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-2: light-dark(var(--surface-2-light), var(--surface-2-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --brand: light-dark(var(--brand-light), var(--brand-dark));
+        --brand-text: light-dark(var(--brand-text-light), var(--brand-text-dark));
+        --ok: light-dark(var(--ok-light), var(--ok-dark));
+        --err: light-dark(var(--err-light), var(--err-dark));
+        --warn: light-dark(var(--warn-light), var(--warn-dark));
+        --scrollbar-track: light-dark(#e6ebf2, #181e29);
+        --scrollbar-thumb: light-dark(#68758b, #7b8aa3);
+      }
+
+      accent-color: var(--brand);
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    }
+
+    @supports not (scrollbar-color: auto) {
+      *::-webkit-scrollbar { width: 10px; height: 10px; }
+      *::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 6px; }
+      *::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .app {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .title-group p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .server-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .server-bar input {
+      width: 210px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.86rem;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--ok); }
+    .dot.err { background: var(--err); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 940px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface-2);
+      padding: 5px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 9px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--brand);
+      color: var(--brand-text);
+    }
+
+    .presets {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .presets span {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { border-color: var(--brand); }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    textarea, input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.92rem;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 145px;
+    }
+
+    textarea:focus, input:focus {
+      outline: 2px solid var(--brand);
+      outline-offset: 1px;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .option-row {
+      display: grid;
+      grid-template-columns: 30px 1fr 34px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .opt-letter {
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--brand);
+    }
+
+    .icon-btn {
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    .icon-btn:hover { color: var(--err); border-color: var(--err); }
+
+    .rating-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .dropzone {
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: var(--surface-2);
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .dropzone.dragover {
+      border-color: var(--brand);
+      color: var(--text);
+    }
+
+    .thumbs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .thumb {
+      position: relative;
+      width: 82px;
+      height: 82px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .thumb button {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 0;
+      background: rgba(0, 0, 0, 0.72);
+      color: #fff;
+      font-size: 0.8rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-primary {
+      flex: 1;
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 16px;
+      background: var(--brand);
+      color: var(--brand-text);
+      font-weight: 700;
+      font-size: 0.96rem;
+      cursor: pointer;
+    }
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: wait;
+    }
+
+    .hero {
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hero-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .hero-value {
+      font-size: 1.55rem;
+      font-weight: 800;
+      word-break: break-word;
+    }
+    .hero-value.yes { color: var(--ok); }
+    .hero-value.no { color: var(--err); }
+
+    .hero-sub {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .prob-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .prob-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .prob-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+
+    .prob-top .winner { font-weight: 700; color: var(--brand); }
+    .prob-pct { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+    progress.prob-bar {
+      width: 100%;
+      height: 10px;
+      accent-color: var(--brand);
+    }
+
+    @supports not (accent-color: auto) {
+      progress.prob-bar {
+        -webkit-appearance: none;
+        appearance: none;
+        border: none;
+        background: var(--surface-2);
+        border-radius: 999px;
+      }
+      progress.prob-bar::-webkit-progress-bar {
+        background: var(--surface-2);
+        border-radius: 999px;
+      }
+      progress.prob-bar::-webkit-progress-value {
+        background: var(--brand);
+        border-radius: 999px;
+      }
+      progress.prob-bar::-moz-progress-bar {
+        background: var(--brand);
+        border-radius: 999px;
+      }
+    }
+
+    .telemetry {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .stat .k { font-size: 0.75rem; color: var(--muted); }
+    .stat .v { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .error-box {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--err);
+      color: var(--err);
+      background: var(--surface-2);
+      font-size: 0.88rem;
+      white-space: pre-wrap;
+    }
+
+    details summary {
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    pre {
+      color-scheme: dark;
+      accent-color: var(--brand-dark);
+      background: #0b0f17;
+      color: #dbe7ff;
+      padding: 12px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 0.82rem;
+      margin: 8px 0 0;
+    }
+
+    .history {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hist-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 0.82rem;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+    }
+    .hist-item:hover { border-color: var(--brand); }
+    .hist-q { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title-group">
+        <h1>Jev Local Decision Studio</h1>
+        <p>Single-pass Prefill + Logprobs trên Qwen4-35B-A3B (RTX A2000 12GB)</p>
+      </div>
+      <div class="server-bar">
+        <a href="/red-button-test" class="btn-ghost" style="text-decoration:none;font-weight:600;">Test 100 lượt Red Button →</a>
+        <input id="serverUrl" type="text" value="http://127.0.0.1:8080" aria-label="Llama server URL">
+        <button id="checkBtn" class="btn-ghost" type="button">Kiểm tra</button>
+        <div class="status-pill" id="statusPill">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">Đang kiểm tra...</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT: INPUT FORM -->
+      <section class="card">
+        <div class="tabs" role="tablist" aria-label="Chế độ Jev">
+          <button class="tab-btn" role="tab" data-mode="boolean" aria-selected="true" type="button">Boolean (Noul)</button>
+          <button class="tab-btn" role="tab" data-mode="choice" aria-selected="false" type="button">Choice</button>
+          <button class="tab-btn" role="tab" data-mode="rating" aria-selected="false" type="button">Rating</button>
+        </div>
+
+        <div class="presets">
+          <span>Mẫu nhanh:</span>
+          <button class="btn-ghost" type="button" data-preset="refund">Hoàn tiền (Boolean)</button>
+          <button class="btn-ghost" type="button" data-preset="nginx">Lỗi Nginx (Choice)</button>
+          <button class="btn-ghost" type="button" data-preset="review">Đánh giá 1–5 (Rating)</button>
+          <button class="btn-ghost" type="button" data-preset="clear">Xóa trống</button>
+        </div>
+
+        <div class="field">
+          <div class="field-header">
+            <label for="stateInput">Dữ liệu / Ngữ cảnh (State — hỗ trợ ~5,000+ từ)</label>
+            <div>
+              <span class="meta" id="wordCounter">0 từ · 0 ký tự</span>
+              <button class="btn-ghost" type="button" id="loadTextFileBtn" style="margin-left:6px;">Nạp file text</button>
+              <input type="file" id="textFileInput" accept=".txt,.md,.json,.csv,.log,.xml,.yaml,.yml,.py,.js,.ts,.html" class="hidden">
+            </div>
+          </div>
+          <textarea id="stateInput" placeholder="Dán dữ liệu, log, email, tài liệu hoặc nội dung cần đánh giá vào đây..."></textarea>
+        </div>
+
+        <div class="field">
+          <label for="questionInput">Câu hỏi quyết định (Question)</label>
+          <input id="questionInput" type="text" placeholder="Ví dụ: Tài liệu này có yêu cầu hoàn tiền không?">
+        </div>
+
+        <!-- CHOICE CONFIG -->
+        <div class="field hidden" id="choiceConfig">
+          <div class="field-header">
+            <label>Danh sách lựa chọn (2–26 mục)</label>
+            <button class="btn-ghost" type="button" id="addOptionBtn">+ Thêm lựa chọn</button>
+          </div>
+          <div class="options-list" id="optionsList"></div>
+        </div>
+
+        <!-- RATING CONFIG -->
+        <div class="field hidden" id="ratingConfig">
+          <div class="rating-row">
+            <div class="field">
+              <label for="minVal">Điểm nhỏ nhất (0–8)</label>
+              <input id="minVal" type="number" min="0" max="8" value="1">
+            </div>
+            <div class="field">
+              <label for="maxVal">Điểm lớn nhất (1–9)</label>
+              <input id="maxVal" type="number" min="1" max="9" value="5">
+            </div>
+          </div>
+          <div class="field">
+            <label for="rubricInput">Thang tiêu chí / Rubric (tùy chọn)</label>
+            <textarea id="rubricInput" style="min-height:70px;" placeholder="Ví dụ: 1 = rất tệ, 3 = trung bình, 5 = rất hài lòng"></textarea>
+          </div>
+        </div>
+
+        <!-- IMAGE UPLOAD -->
+        <div class="field">
+          <div class="field-header">
+            <label>Hình ảnh đính kèm (tùy chọn — kéo thả, chọn file hoặc Ctrl+V)</label>
+            <span class="meta" id="imgCount">0 ảnh</span>
+          </div>
+          <div class="dropzone" id="dropzone" tabindex="0">
+            Kéo thả ảnh vào đây, bấm để chọn ảnh, hoặc nhấn <strong>Ctrl+V</strong> để dán ảnh chụp màn hình
+            <input type="file" id="imgInput" accept="image/*" multiple class="hidden">
+          </div>
+          <div class="thumbs" id="thumbs"></div>
+        </div>
+
+        <div class="actions">
+          <button class="btn-primary" id="runBtn" type="button">Chạy quyết định (Ctrl+Enter)</button>
+        </div>
+      </section>
+
+      <!-- RIGHT: RESULTS -->
+      <section class="card">
+        <div class="field-header">
+          <label style="font-size:1rem;">Kết quả đánh giá</label>
+          <span class="meta" id="runMeta">Chưa chạy</span>
+        </div>
+
+        <div id="errorBox" class="error-box hidden"></div>
+
+        <div id="resultArea" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+          <div class="hero">
+            <span class="hero-label" id="heroLabel">DECISION</span>
+            <div class="hero-value" id="heroValue">—</div>
+            <div class="hero-sub" id="heroSub"></div>
+          </div>
+
+          <div class="field">
+            <label>Phân phối xác suất (Logprobs Softmax)</label>
+            <div class="prob-list" id="probList"></div>
+          </div>
+
+          <div class="telemetry">
+            <div class="stat">
+              <div class="k">Độ trễ</div>
+              <div class="v" id="statLatency">—</div>
+            </div>
+            <div class="stat">
+              <div class="k">Prompt Tokens</div>
+              <div class="v" id="statTokens">—</div>
+            </div>
+            <div class="stat">
+              <div class="k">Prefill Speed</div>
+              <div class="v" id="statTps">—</div>
+            </div>
+          </div>
+
+          <details>
+            <summary>Xem JSON phản hồi chi tiết</summary>
+            <pre id="rawJson"></pre>
+          </details>
+        </div>
+
+        <div id="emptyPlaceholder" class="meta" style="padding:36px 12px;text-align:center;">
+          Chọn chế độ, nhập dữ liệu (hoặc bấm <strong>Mẫu nhanh</strong>) rồi bấm <strong>Chạy quyết định</strong>.
+        </div>
+
+        <div class="field hidden" id="historyWrap" style="margin-top:6px;">
+          <label>Lịch sử chạy gần đây</label>
+          <div class="history" id="historyList"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    let mode = "boolean";
+    let attachedImages = []; // [{ name, dataUrl }]
+    let history = [];
+
+    const $ = (id) => document.getElementById(id);
+
+    const PRESETS = {
+      refund: {
+        mode: "boolean",
+        state: "Khách hàng nhắn: 'Đơn hàng #9821 bị giao thiếu 2 sản phẩm và hộp bị móp nặng, tôi muốn hoàn tiền ngay!'",
+        question: "Khách hàng này có đang yêu cầu hoàn tiền (refund) không?",
+      },
+      nginx: {
+        mode: "choice",
+        state: "Server log: ERROR 502 Bad Gateway upstream prematurely closed connection while reading response header from nginx",
+        question: "Phân loại sự cố này thuộc nhóm nào?",
+        options: [
+          "Lỗi mạng / Proxy",
+          "Lỗi ổ cứng hết dung lượng",
+          "Lỗi xác thực mật khẩu",
+          "Yêu cầu nâng cấp tính năng",
+        ],
+      },
+      review: {
+        mode: "rating",
+        state: "Sản phẩm dùng khá ổn, đóng gói cẩn thận nhưng giao hàng hơi chậm 2 ngày so với dự kiến.",
+        question: "Đánh giá mức độ hài lòng của khách hàng.",
+        minVal: 1,
+        maxVal: 5,
+        rubric: "1 = rất tệ, 2 = không hài lòng, 3 = bình thường, 4 = hài lòng, 5 = xuất sắc",
+      },
+    };
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.setAttribute("aria-selected", String(btn.dataset.mode === mode));
+      });
+      $("choiceConfig").classList.toggle("hidden", mode !== "choice");
+      $("ratingConfig").classList.toggle("hidden", mode !== "rating");
+    }
+
+    function renderOptions(values) {
+      const list = $("optionsList");
+      list.innerHTML = "";
+      values.forEach((val, idx) => {
+        const row = document.createElement("div");
+        row.className = "option-row";
+        const letter = String.fromCharCode(65 + idx);
+        row.innerHTML = `
+          <div class="opt-letter">${letter}</div>
+          <input type="text" class="opt-input" placeholder="Lựa chọn ${letter}">
+          <button type="button" class="icon-btn" title="Xóa lựa chọn">&times;</button>
+        `;
+        row.querySelector("input").value = val;
+        row.querySelector("button").addEventListener("click", () => {
+          const current = getOptions();
+          if (current.length <= 2) return;
+          current.splice(idx, 1);
+          renderOptions(current);
+        });
+        list.appendChild(row);
+      });
+    }
+
+    function getOptions() {
+      return Array.from(document.querySelectorAll(".opt-input")).map((el) => el.value);
+    }
+
+    function updateWordCount() {
+      const text = $("stateInput").value.trim();
+      const words = text ? text.split(/\s+/).length : 0;
+      $("wordCounter").textContent = `${words.toLocaleString("vi-VN")} từ · ${text.length.toLocaleString("vi-VN")} ký tự`;
+    }
+
+    function renderImages() {
+      const box = $("thumbs");
+      box.innerHTML = "";
+      $("imgCount").textContent = `${attachedImages.length} ảnh`;
+      attachedImages.forEach((img, idx) => {
+        const div = document.createElement("div");
+        div.className = "thumb";
+        div.title = img.name;
+        const el = document.createElement("img");
+        el.src = img.dataUrl;
+        el.alt = img.name;
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.innerHTML = "&times;";
+        rm.addEventListener("click", () => {
+          attachedImages.splice(idx, 1);
+          renderImages();
+        });
+        div.append(el, rm);
+        box.appendChild(div);
+      });
+    }
+
+    function addImageFiles(fileList) {
+      Array.from(fileList).forEach((file) => {
+        if (!file.type.startsWith("image/")) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          attachedImages.push({ name: file.name || "pasted-image.png", dataUrl: reader.result });
+          renderImages();
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function checkHealth() {
+      const dot = $("statusDot");
+      const txt = $("statusText");
+      dot.className = "dot";
+      txt.textContent = "Đang kiểm tra...";
+      try {
+        const srv = encodeURIComponent($("serverUrl").value.trim());
+        const r = await fetch(`/api/health?server=${srv}`);
+        const data = await r.json();
+        if (data.ok) {
+          dot.className = "dot ok";
+          const ctxK = data.n_ctx ? `${Math.round(data.n_ctx / 1024)}k ctx` : "ready";
+          const vis = data.vision ? " · Vision" : "";
+          txt.textContent = `Online (${ctxK}${vis})`;
+        } else {
+          dot.className = "dot err";
+          txt.textContent = data.error || "Offline";
+        }
+      } catch {
+        dot.className = "dot err";
+        txt.textContent = "Không kết nối được UI server";
+      }
+    }
+
+    function renderResult(entry) {
+      const { reqMode, res } = entry;
+      $("errorBox").classList.add("hidden");
+      $("emptyPlaceholder").classList.add("hidden");
+      $("resultArea").classList.remove("hidden");
+      $("runMeta").textContent = `${reqMode.toUpperCase()} · ${entry.time}`;
+
+      const heroVal = $("heroValue");
+      heroVal.className = "hero-value";
+      let pairs = [];
+      let winnerKey = null;
+
+      if (reqMode === "boolean") {
+        $("heroLabel").textContent = "BOOLEAN (NOUL)";
+        heroVal.textContent = res.decision ? "TRUE (YES)" : "FALSE (NO)";
+        heroVal.classList.add(res.decision ? "yes" : "no");
+        $("heroSub").textContent = `Độ tin cậy: ${((res.decision ? res.p_true : res.p_false) * 100).toFixed(2)}%`;
+        pairs = [
+          ["Yes (True)", res.p_true],
+          ["No (False)", res.p_false],
+        ];
+        winnerKey = res.decision ? "Yes (True)" : "No (False)";
+      } else if (reqMode === "choice") {
+        $("heroLabel").textContent = `CHOICE (${res.label})`;
+        heroVal.textContent = res.choice;
+        const topP = res.probabilities[res.choice] ?? 0;
+        $("heroSub").textContent = `Xác suất lựa chọn: ${(topP * 100).toFixed(2)}%`;
+        pairs = Object.entries(res.probabilities);
+        winnerKey = res.choice;
+      } else {
+        $("heroLabel").textContent = "RATING";
+        heroVal.textContent = `${res.rating} (Kỳ vọng: ${res.expected_score})`;
+        $("heroSub").textContent = `Điểm cao nhất: ${res.rating} · Điểm trung bình theo trọng số xác suất: ${res.expected_score}`;
+        pairs = Object.entries(res.probabilities).map(([k, v]) => [`Điểm ${k}`, v]);
+        winnerKey = `Điểm ${res.rating}`;
+      }
+
+      const probList = $("probList");
+      probList.innerHTML = "";
+      pairs.forEach(([label, prob]) => {
+        const pct = (prob * 100).toFixed(2);
+        const item = document.createElement("div");
+        item.className = "prob-item";
+        const isWin = label === winnerKey;
+        item.innerHTML = `
+          <div class="prob-top">
+            <span class="${isWin ? "winner" : ""}"></span>
+            <span class="prob-pct">${pct}%</span>
+          </div>
+          <progress class="prob-bar" max="1" value="${prob}"></progress>
+        `;
+        item.querySelector(".prob-top span").textContent = label;
+        probList.appendChild(item);
+      });
+
+      $("statLatency").textContent = `${res.latency_ms} ms`;
+      $("statTokens").textContent = res.prompt_tokens != null ? res.prompt_tokens.toLocaleString("vi-VN") : "—";
+      $("statTps").textContent = res.prefill_tps ? `${res.prefill_tps} t/s` : "—";
+      $("rawJson").textContent = JSON.stringify(res, null, 2);
+    }
+
+    function renderHistory() {
+      if (!history.length) return;
+      $("historyWrap").classList.remove("hidden");
+      const list = $("historyList");
+      list.innerHTML = "";
+      history.slice(0, 6).forEach((entry) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "hist-item";
+        const summary =
+          entry.reqMode === "boolean"
+            ? `${entry.res.decision ? "YES" : "NO"} (${(Math.max(entry.res.p_true, entry.res.p_false) * 100).toFixed(1)}%)`
+            : entry.reqMode === "choice"
+            ? `${entry.res.label}: ${entry.res.choice}`
+            : `${entry.res.rating} (E=${entry.res.expected_score})`;
+        btn.innerHTML = `<span class="hist-q"></span><strong></strong>`;
+        btn.querySelector(".hist-q").textContent = `[${entry.reqMode}] ${entry.question}`;
+        btn.querySelector("strong").textContent = summary;
+        btn.addEventListener("click", () => renderResult(entry));
+        list.appendChild(btn);
+      });
+    }
+
+    async function runDecision() {
+      const state = $("stateInput").value.trim();
+      const question = $("questionInput").value.trim();
+      if (!question) {
+        $("errorBox").textContent = "Vui lòng nhập Câu hỏi quyết định (Question).";
+        $("errorBox").classList.remove("hidden");
+        return;
+      }
+
+      const payload = {
+        server: $("serverUrl").value.trim(),
+        mode,
+        state,
+        question,
+        images: attachedImages.map((x) => x.dataUrl),
+      };
+
+      if (mode === "choice") {
+        const opts = getOptions().map((s) => s.trim()).filter(Boolean);
+        if (opts.length < 2) {
+          $("errorBox").textContent = "Chế độ Choice cần ít nhất 2 lựa chọn không để trống.";
+          $("errorBox").classList.remove("hidden");
+          return;
+        }
+        payload.options = opts;
+      } else if (mode === "rating") {
+        payload.min_val = Number($("minVal").value);
+        payload.max_val = Number($("maxVal").value);
+        payload.rubric = $("rubricInput").value.trim() || null;
+      }
+
+      const btn = $("runBtn");
+      btn.disabled = true;
+      btn.textContent = "Đang chạy prefill trên RTX A2000...";
+      $("errorBox").classList.add("hidden");
+
+      try {
+        const r = await fetch("/api/decide", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await r.json();
+        if (!r.ok || data.error) {
+          throw new Error(data.error || `HTTP ${r.status}`);
+        }
+        const entry = {
+          reqMode: mode,
+          question,
+          res: data,
+          time: new Date().toLocaleTimeString("vi-VN"),
+        };
+        history.unshift(entry);
+        renderResult(entry);
+        renderHistory();
+      } catch (err) {
+        $("errorBox").textContent = `Lỗi: ${err.message}\n\n(Kiểm tra xem start_qwen4_server.bat đã chạy ở ${payload.server} chưa.)`;
+        $("errorBox").classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Chạy quyết định (Ctrl+Enter)";
+      }
+    }
+
+    // Event bindings
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setMode(btn.dataset.mode));
+    });
+
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.preset;
+        if (key === "clear") {
+          $("stateInput").value = "";
+          $("questionInput").value = "";
+          $("rubricInput").value = "";
+          attachedImages = [];
+          renderImages();
+          updateWordCount();
+          return;
+        }
+        const p = PRESETS[key];
+        setMode(p.mode);
+        $("stateInput").value = p.state;
+        $("questionInput").value = p.question;
+        if (p.options) renderOptions(p.options);
+        if (p.minVal != null) $("minVal").value = p.minVal;
+        if (p.maxVal != null) $("maxVal").value = p.maxVal;
+        if (p.rubric != null) $("rubricInput").value = p.rubric;
+        updateWordCount();
+      });
+    });
+
+    $("addOptionBtn").addEventListener("click", () => {
+      const opts = getOptions();
+      if (opts.length >= 26) return;
+      opts.push("");
+      renderOptions(opts);
+    });
+
+    $("stateInput").addEventListener("input", updateWordCount);
+    $("checkBtn").addEventListener("click", checkHealth);
+    $("runBtn").addEventListener("click", runDecision);
+
+    $("loadTextFileBtn").addEventListener("click", () => $("textFileInput").click());
+    $("textFileInput").addEventListener("change", (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        $("stateInput").value = String(reader.result || "");
+        updateWordCount();
+      };
+      reader.readAsText(f);
+      e.target.value = "";
+    });
+
+    const dz = $("dropzone");
+    dz.addEventListener("click", () => $("imgInput").click());
+    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+      addImageFiles(e.dataTransfer.files);
+    });
+    $("imgInput").addEventListener("change", (e) => {
+      addImageFiles(e.target.files);
+      e.target.value = "";
+    });
+
+    // Global paste support for screenshots
+    window.addEventListener("paste", (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      const files = [];
+      for (const item of items) {
+        if (item.type.startsWith("image/")) {
+          const f = item.getAsFile();
+          if (f) files.push(f);
+        }
+      }
+      if (files.length) addImageFiles(files);
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        runDecision();
+      }
+    });
+
+    // Init
+    renderOptions(["Lựa chọn 1", "Lựa chọn 2", "Lựa chọn 3"]);
+    document.querySelector('[data-preset="refund"]').click();
+    checkHealth();
+  </script>
+</body>
+</html>

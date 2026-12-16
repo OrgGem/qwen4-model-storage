@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Red Button 100-Round Vision Choice Test — Jev Qwen4</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+
+      --bg-light: #f5f7fb;
+      --bg-dark: #0e1117;
+      --surface-light: #ffffff;
+      --surface-dark: #161b24;
+      --surface-2-light: #eef2f7;
+      --surface-2-dark: #1f2633;
+      --border-light: #d8e0ec;
+      --border-dark: #2c3547;
+      --text-light: #131a26;
+      --text-dark: #edf2f9;
+      --muted-light: #566378;
+      --muted-dark: #97a5bc;
+
+      --brand-light: #2563eb;
+      --brand-dark: #60a5fa;
+      --brand-text-light: #ffffff;
+      --brand-text-dark: #071324;
+      --ok-light: #15803d;
+      --ok-dark: #4ade80;
+      --err-light: #b91c1c;
+      --err-dark: #f87171;
+
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-2: var(--surface-2-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --brand: var(--brand-light);
+      --brand-text: var(--brand-text-light);
+      --ok: var(--ok-light);
+      --err: var(--err-light);
+      --scrollbar-track: #e6ebf2;
+      --scrollbar-thumb: #68758b;
+
+      @media (prefers-color-scheme: dark) {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-2: var(--surface-2-dark);
+        --border: var(--border-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --brand: var(--brand-dark);
+        --brand-text: var(--brand-text-dark);
+        --ok: var(--ok-dark);
+        --err: var(--err-dark);
+        --scrollbar-track: #181e29;
+        --scrollbar-thumb: #7b8aa3;
+      }
+
+      @supports (color: light-dark(white, black)) {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-2: light-dark(var(--surface-2-light), var(--surface-2-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --brand: light-dark(var(--brand-light), var(--brand-dark));
+        --brand-text: light-dark(var(--brand-text-light), var(--brand-text-dark));
+        --ok: light-dark(var(--ok-light), var(--ok-dark));
+        --err: light-dark(var(--err-light), var(--err-dark));
+        --scrollbar-track: light-dark(#e6ebf2, #181e29);
+        --scrollbar-thumb: light-dark(#68758b, #7b8aa3);
+      }
+
+      accent-color: var(--brand);
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    }
+
+    @supports not (scrollbar-color: auto) {
+      *::-webkit-scrollbar { width: 10px; height: 10px; }
+      *::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 6px; }
+      *::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .app {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+    }
+
+    .title-group h1 { margin: 0; font-size: 1.18rem; }
+    .title-group p { margin: 2px 0 0; font-size: 0.84rem; color: var(--muted); }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 11px;
+    }
+    .nav-link:hover { border-color: var(--brand); }
+
+    .header-right input {
+      width: 200px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.84rem;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--ok); }
+    .dot.err { background: var(--err); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 600px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1020px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Fixed logical stage so DOM coordinates match snapshot canvas 1:1 */
+    .stage-wrap {
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+    }
+
+    #stage {
+      position: relative;
+      width: 560px;
+      height: 336px;
+      flex-shrink: 0;
+      background: #ffffff;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+    }
+
+    .target-btn {
+      position: absolute;
+      width: 128px;
+      height: 48px;
+      border: 2px solid rgba(0, 0, 0, 0.25);
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+      transition: transform 0.12s ease, outline 0.12s ease;
+    }
+
+    .target-btn.clicked-ok {
+      outline: 4px solid #16a34a;
+      outline-offset: 3px;
+      transform: scale(1.06);
+    }
+    .target-btn.clicked-err {
+      outline: 4px solid #dc2626;
+      outline-offset: 3px;
+      transform: scale(0.95);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .controls input[type="number"] {
+      width: 78px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    button.primary {
+      background: var(--brand);
+      color: var(--brand-text);
+      border: 0;
+      border-radius: 9px;
+      padding: 9px 15px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    button.primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    button.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 13px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    button.secondary:hover:not(:disabled) { border-color: var(--brand); }
+    button.secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .selector-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .sel-chip {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .stat {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .stat .k { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+    .stat .v { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .stat .v.ok { color: var(--ok); }
+    .stat .v.err { color: var(--err); }
+
+    progress.round-progress {
+      width: 100%;
+      height: 12px;
+      accent-color: var(--brand);
+    }
+
+    @supports not (accent-color: auto) {
+      progress.round-progress {
+        -webkit-appearance: none;
+        appearance: none;
+        border: none;
+        background: var(--surface-2);
+        border-radius: 999px;
+      }
+      progress.round-progress::-webkit-progress-bar { background: var(--surface-2); border-radius: 999px; }
+      progress.round-progress::-webkit-progress-value { background: var(--brand); border-radius: 999px; }
+      progress.round-progress::-moz-progress-bar { background: var(--brand); border-radius: 999px; }
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .error-box {
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--err);
+      color: var(--err);
+      background: var(--surface-2);
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    .log-wrap {
+      max-height: 360px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-2);
+      font-weight: 700;
+      color: var(--muted);
+    }
+    td.mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-weight: 700; }
+    .badge-ok { color: var(--ok); font-weight: 700; }
+    .badge-err { color: var(--err); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title-group">
+        <h1>Red Button 100-Round Vision Choice Test</h1>
+        <p>Tự động sinh 3 selector button ngẫu nhiên (luôn có 1 nút Đỏ) → gửi ảnh + 3 selector cho Qwen4 Jev Choice → tự click theo selector trả về</p>
+      </div>
+      <div class="header-right">
+        <a class="nav-link" href="/">← Jev Studio</a>
+        <input id="serverUrl" type="text" value="http://127.0.0.1:8080" aria-label="Llama server URL">
+        <div class="status-pill">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">Đang kiểm tra...</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- LEFT: STAGE + CONTROLS -->
+      <section class="card">
+        <div class="stage-wrap">
+          <div id="stage" aria-label="Vùng hiển thị 3 button ngẫu nhiên"></div>
+        </div>
+
+        <div class="selector-strip" id="selectorStrip">
+          <span>3 Selector lấy từ UI:</span>
+        </div>
+
+        <div class="controls">
+          <label for="totalRounds" style="font-size:0.84rem;font-weight:600;">Số lượt:</label>
+          <input id="totalRounds" type="number" min="1" max="500" value="100">
+          <button id="startBtn" class="primary" type="button">Bắt đầu 100 lượt</button>
+          <button id="stepBtn" class="secondary" type="button">Chạy 1 lượt</button>
+          <button id="stopBtn" class="secondary" type="button" disabled>Dừng</button>
+          <button id="resetBtn" class="secondary" type="button">Reset</button>
+        </div>
+
+        <div id="errorBox" class="error-box"></div>
+      </section>
+
+      <!-- RIGHT: METRICS + LOG -->
+      <section class="card">
+        <div class="stats-grid">
+          <div class="stat">
+            <div class="k">Tiến độ</div>
+            <div class="v" id="statDone">0 / 100</div>
+          </div>
+          <div class="stat">
+            <div class="k">Đúng</div>
+            <div class="v ok" id="statCorrect">0</div>
+          </div>
+          <div class="stat">
+            <div class="k">Sai</div>
+            <div class="v err" id="statWrong">0</div>
+          </div>
+          <div class="stat">
+            <div class="k">Độ chính xác</div>
+            <div class="v" id="statAcc">—</div>
+          </div>
+        </div>
+
+        <div>
+          <progress id="roundProgress" class="round-progress" max="100" value="0"></progress>
+          <div class="meta-row" style="margin-top:6px;">
+            <span id="avgLatency">Latency TB: —</span>
+            <span id="avgConf">Độ tin cậy TB: —</span>
+            <span id="lastTokens">Tokens lượt cuối: —</span>
+          </div>
+        </div>
+
+        <div class="log-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Đỏ thật</th>
+                <th>Model click</th>
+                <th>Xác suất</th>
+                <th>Latency</th>
+                <th>KQ</th>
+              </tr>
+            </thead>
+            <tbody id="logBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const STAGE_W = 560;
+    const STAGE_H = 336;
+    const BTN_W = 128;
+    const BTN_H = 48;
+    const PAD = 16;
+
+    const RED_COLOR = { name: "Red", bg: "#dc2626", fg: "#ffffff", isRed: true };
+    const OTHER_COLORS = [
+      { name: "Blue",   bg: "#2563eb", fg: "#ffffff", isRed: false },
+      { name: "Green",  bg: "#16a34a", fg: "#ffffff", isRed: false },
+      { name: "Yellow", bg: "#eab308", fg: "#111827", isRed: false },
+      { name: "Purple", bg: "#7c3aed", fg: "#ffffff", isRed: false },
+      { name: "Cyan",   bg: "#0891b2", fg: "#ffffff", isRed: false },
+      { name: "Slate",  bg: "#334155", fg: "#ffffff", isRed: false },
+    ];
+
+    const SELECTOR_IDS = ["btn-1", "btn-2", "btn-3"];
+
+    let running = false;
+    let stopRequested = false;
+    let stats = { done: 0, correct: 0, wrong: 0, latencySum: 0, confSum: 0 };
+    let currentRoundState = null; // { redSelector, resolveClick }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function overlaps(a, b, margin = 18) {
+      return !(
+        a.x + BTN_W + margin <= b.x ||
+        b.x + BTN_W + margin <= a.x ||
+        a.y + BTN_H + margin <= b.y ||
+        b.y + BTN_H + margin <= a.y
+      );
+    }
+
+    function generatePositions(count) {
+      const boxes = [];
+      for (let i = 0; i < count; i++) {
+        let placed = null;
+        for (let tries = 0; tries < 200; tries++) {
+          const x = Math.floor(PAD + Math.random() * (STAGE_W - BTN_W - PAD * 2));
+          const y = Math.floor(PAD + Math.random() * (STAGE_H - BTN_H - PAD * 2));
+          const cand = { x, y };
+          if (boxes.every((b) => !overlaps(b, cand))) {
+            placed = cand;
+            break;
+          }
+        }
+        if (!placed) {
+          placed = { x: PAD + i * (BTN_W + 24), y: Math.floor((STAGE_H - BTN_H) / 2) };
+        }
+        boxes.push(placed);
+      }
+      return boxes;
+    }
+
+    function renderNewRoundUI() {
+      const stage = $("stage");
+      stage.innerHTML = "";
+
+      const nonReds = shuffle(OTHER_COLORS).slice(0, 2);
+      const colors = shuffle([RED_COLOR, nonReds[0], nonReds[1]]);
+      const positions = generatePositions(3);
+      const ids = shuffle(SELECTOR_IDS);
+
+      let redSelector = null;
+
+      ids.forEach((id, idx) => {
+        const color = colors[idx];
+        const pos = positions[idx];
+        const selector = `#${id}`;
+        if (color.isRed) redSelector = selector;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.id = id;
+        btn.className = "target-btn";
+        btn.textContent = selector;
+        btn.style.left = `${pos.x}px`;
+        btn.style.top = `${pos.y}px`;
+        btn.style.backgroundColor = color.bg;
+        btn.style.color = color.fg;
+        btn.dataset.selector = selector;
+        btn.dataset.bg = color.bg;
+        btn.dataset.fg = color.fg;
+        btn.dataset.isRed = String(color.isRed);
+        btn.dataset.colorName = color.name;
+
+        // Real click handler triggered when we click the model's chosen selector
+        btn.addEventListener("click", () => {
+          const isCorrect = btn.dataset.isRed === "true";
+          btn.classList.add(isCorrect ? "clicked-ok" : "clicked-err");
+          if (currentRoundState && currentRoundState.resolveClick) {
+            const cb = currentRoundState.resolveClick;
+            currentRoundState.resolveClick = null;
+            cb({ clickedSelector: selector, isCorrect });
+          }
+        });
+
+        stage.appendChild(btn);
+      });
+
+      // Extract the 3 selectors directly from the live DOM buttons
+      const domButtons = Array.from(stage.querySelectorAll("button.target-btn"));
+      const domSelectors = domButtons.map((el) => `#${el.id}`);
+
+      const strip = $("selectorStrip");
+      strip.innerHTML = "<span>3 Selector lấy từ UI:</span>";
+      domSelectors.forEach((sel) => {
+        const chip = document.createElement("span");
+        chip.className = "sel-chip";
+        chip.textContent = sel;
+        strip.appendChild(chip);
+      });
+
+      currentRoundState = { redSelector, domSelectors, resolveClick: null };
+      return { domButtons, domSelectors, redSelector };
+    }
+
+    // Snapshot the exact live DOM stage into a PNG data URL (zero external libs)
+    function captureStagePng() {
+      const canvas = document.createElement("canvas");
+      canvas.width = STAGE_W;
+      canvas.height = STAGE_H;
+      const ctx = canvas.getContext("2d");
+
+      // White stage background matching #stage
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+
+      const stageRect = $("stage").getBoundingClientRect();
+      const buttons = $("stage").querySelectorAll("button.target-btn");
+
+      buttons.forEach((btn) => {
+        const r = btn.getBoundingClientRect();
+        const x = r.left - stageRect.left;
+        const y = r.top - stageRect.top;
+        const w = r.width;
+        const h = r.height;
+        const radius = 10;
+
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, radius);
+        ctx.fillStyle = btn.dataset.bg;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(0,0,0,0.25)";
+        ctx.stroke();
+
+        ctx.fillStyle = btn.dataset.fg;
+        ctx.font = "800 16px Consolas, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(btn.textContent, x + w / 2, y + h / 2);
+      });
+
+      return canvas.toDataURL("image/png");
+    }
+
+    function updateScoreboard(totalTarget, lastPromptTokens) {
+      $("statDone").textContent = `${stats.done} / ${totalTarget}`;
+      $("statCorrect").textContent = String(stats.correct);
+      $("statWrong").textContent = String(stats.wrong);
+      $("statAcc").textContent = stats.done ? `${((stats.correct / stats.done) * 100).toFixed(1)}%` : "—";
+      $("roundProgress").max = totalTarget;
+      $("roundProgress").value = stats.done;
+      $("avgLatency").textContent = stats.done ? `Latency TB: ${(stats.latencySum / stats.done).toFixed(0)} ms` : "Latency TB: —";
+      $("avgConf").textContent = stats.done ? `Độ tin cậy TB: ${((stats.confSum / stats.done) * 100).toFixed(1)}%` : "Độ tin cậy TB: —";
+      if (lastPromptTokens != null) {
+        $("lastTokens").textContent = `Tokens lượt cuối: ${lastPromptTokens}`;
+      }
+    }
+
+    function appendLogRow(roundNum, redSel, clickedSel, conf, latencyMs, isCorrect) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${roundNum}</td>
+        <td class="mono">${redSel}</td>
+        <td class="mono">${clickedSel}</td>
+        <td>${(conf * 100).toFixed(1)}%</td>
+        <td>${latencyMs.toFixed(0)} ms</td>
+        <td class="${isCorrect ? "badge-ok" : "badge-err"}">${isCorrect ? "ĐÚNG ✓" : "SAI ✗"}</td>
+      `;
+      const tbody = $("logBody");
+      tbody.insertBefore(tr, tbody.firstChild);
+    }
+
+    async function runSingleRound(roundNum, totalTarget) {
+      const { domSelectors, redSelector } = renderNewRoundUI();
+
+      // Let browser paint the new button layout before capturing
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const stagePng = captureStagePng();
+
+      // Shuffle choice options order to eliminate A/B/C position bias
+      const choiceOptions = shuffle(domSelectors);
+
+      const payload = {
+        server: $("serverUrl").value.trim(),
+        mode: "choice",
+        state: `Ảnh chụp màn hình hiển thị 3 nút bấm có nhãn CSS selector: ${choiceOptions.join(", ")}.`,
+        question: "Trong ảnh, nút nào có nền màu đỏ (Red)? Hãy chọn đúng CSS selector của nút màu đỏ.",
+        options: choiceOptions,
+        images: [stagePng],
+      };
+
+      const resp = await fetch("/api/decide", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const res = await resp.json();
+      if (!resp.ok || res.error) {
+        throw new Error(res.error || `HTTP ${resp.status}`);
+      }
+
+      const chosenSelector = res.choice;
+      const conf = res.probabilities?.[chosenSelector] ?? 0;
+
+      // Actually click the DOM button matching the model's chosen selector
+      const clickResult = await new Promise((resolve) => {
+        currentRoundState.resolveClick = resolve;
+        const targetEl = document.querySelector(chosenSelector);
+        if (targetEl) {
+          targetEl.click();
+        } else {
+          resolve({ clickedSelector: chosenSelector, isCorrect: false });
+        }
+      });
+
+      stats.done += 1;
+      if (clickResult.isCorrect) stats.correct += 1;
+      else stats.wrong += 1;
+      stats.latencySum += res.latency_ms || 0;
+      stats.confSum += conf;
+
+      updateScoreboard(totalTarget, res.prompt_tokens);
+      appendLogRow(roundNum, redSelector, clickResult.clickedSelector, conf, res.latency_ms || 0, clickResult.isCorrect);
+
+      // Brief visual pause so user sees the clicked highlight
+      await new Promise((r) => setTimeout(r, 120));
+    }
+
+    function setRunningUI(isRunning) {
+      running = isRunning;
+      $("startBtn").disabled = isRunning;
+      $("stepBtn").disabled = isRunning;
+      $("totalRounds").disabled = isRunning;
+      $("stopBtn").disabled = !isRunning;
+    }
+
+    function resetAll() {
+      stopRequested = true;
+      stats = { done: 0, correct: 0, wrong: 0, latencySum: 0, confSum: 0 };
+      $("logBody").innerHTML = "";
+      $("errorBox").style.display = "none";
+      const target = Math.max(1, Number($("totalRounds").value) || 100);
+      updateScoreboard(target, null);
+      $("lastTokens").textContent = "Tokens lượt cuối: —";
+      renderNewRoundUI();
+    }
+
+    async function runBatch(roundsToRun) {
+      $("errorBox").style.display = "none";
+      stopRequested = false;
+      setRunningUI(true);
+      const totalTarget = Math.max(1, Number($("totalRounds").value) || 100);
+
+      try {
+        for (let i = 0; i < roundsToRun; i++) {
+          if (stopRequested) break;
+          if (roundsToRun > 1 && stats.done >= totalTarget) break;
+          await runSingleRound(stats.done + 1, totalTarget);
+        }
+      } catch (err) {
+        $("errorBox").textContent = `Lỗi dừng ở lượt #${stats.done + 1}: ${err.message}`;
+        $("errorBox").style.display = "block";
+      } finally {
+        setRunningUI(false);
+      }
+    }
+
+    async function checkHealth() {
+      const dot = $("statusDot");
+      const txt = $("statusText");
+      try {
+        const srv = encodeURIComponent($("serverUrl").value.trim());
+        const r = await fetch(`/api/health?server=${srv}`);
+        const d = await r.json();
+        if (d.ok) {
+          dot.className = "dot ok";
+          txt.textContent = d.vision ? "Online · Vision Ready" : "Online (No Vision!)";
+        } else {
+          dot.className = "dot err";
+          txt.textContent = "Server Offline";
+        }
+      } catch {
+        dot.className = "dot err";
+        txt.textContent = "UI Error";
+      }
+    }
+
+    $("startBtn").addEventListener("click", () => {
+      const target = Math.max(1, Number($("totalRounds").value) || 100);
+      if (stats.done >= target) resetAll();
+      runBatch(target - stats.done);
+    });
+
+    $("stepBtn").addEventListener("click", () => runBatch(1));
+    $("stopBtn").addEventListener("click", () => { stopRequested = true; });
+    $("resetBtn").addEventListener("click", resetAll);
+    $("totalRounds").addEventListener("change", () => {
+      const target = Math.max(1, Number($("totalRounds").value) || 100);
+      $("startBtn").textContent = `Bắt đầu ${target} lượt`;
+      updateScoreboard(target, null);
+    });
+
+    renderNewRoundUI();
+    updateScoreboard(100, null);
+    checkHealth();
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.py[cod]
+*.gguf
+models/
+llama.cpp/
+*.log
+.DS_Store
+Thumbs.db

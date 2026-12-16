@@ -1,0 +1,10 @@
+# Ignore local Windows binaries, caches, and scripts from Docker build context
+llama.cpp/
+__pycache__/
+*.pyc
+*.pyo
+*.bat
+.env
+.git/
+scripts/
+*.log
