@@ -1,0 +1,48 @@
+name: Package Qwen4 for GHCR
+
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Hugging Face revision (main or full commit SHA)
+        required: true
+        default: main
+      part_mb:
+        description: Maximum payload per image, in decimal MB (500 to 4800)
+        type: number
+        required: true
+        default: 4800
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: qwen4-ud-iq2-xs
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+        with:
+          version: 1.3.0
+      - name: Authenticate to GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GH_TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Package UD-IQ2_XS and mmproj-F16
+        env:
+          REVISION: ${{ inputs.revision }}
+          PART_MB: ${{ inputs.part_mb }}
+        run: |
+          python3 scripts/model_images.py publish "ghcr.io/${GITHUB_REPOSITORY,,}/model" \
+            --revision "$REVISION" --part-mb "$PART_MB"
+      - name: Log out
+        if: always()
+        run: oras logout ghcr.io
