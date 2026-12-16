@@ -96,8 +96,9 @@ def source(revision, work):
 
 def download(url, chunk, start, end, size):
     length = end - start + 1
-    result = fetch(url,
-        "--range", f"{start}-{end}", "--max-filesize", str(length),
+    # curl also checks the size of the Hub redirect body before following it.
+    result = fetch(
+        url, "--range", f"{start}-{end}", "--max-filesize", str(max(length, 65536)),
         "-o", chunk, "-w", "%{response_code} %header{content-range}",
     )
     if result != f"206 bytes {start}-{end}/{size}" and not (length == size and result == "200"):
@@ -116,7 +117,7 @@ def check_source(revision, work):
         if sample.read_bytes()[:4] != b"GGUF":
             raise ValueError(f"Missing GGUF header in {name}")
         download(f"{base}/{name}", sample, size - 1024, size - 1, size)
-        print(f"Verified ranges for {name} ({size} bytes, revision {commit})")
+        print(f"::notice::Verified ranges for {name} ({size} bytes, revision {commit})")
 
 
 def publish(repo, revision, part_size, work):
