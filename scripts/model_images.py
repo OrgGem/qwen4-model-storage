@@ -65,7 +65,7 @@ def push(image, path, license_file):
     return "sha256:" + digest(path.parent / "image.json")
 
 
-def publish(repo, revision, part_size, work):
+def source(revision, work):
     if not re.fullmatch(r"main|[0-9a-f]{40}", revision):
         raise ValueError("Expected main or a full Hugging Face commit SHA")
     url = f"{HUB}/api/models/{MODEL}/revision/{revision}?blobs=true"
@@ -79,9 +79,40 @@ def publish(repo, revision, part_size, work):
         if not re.fullmatch(r"[0-9a-f]{64}", lfs.get("sha256", "")) or lfs.get("size", 0) <= 0:
             raise ValueError(f"Missing file or LFS integrity metadata for {name} at {commit}")
     base = f"{HUB}/{MODEL}/resolve/{commit}"
-    print(f"Packaging {MODEL} at {commit} for {repo}", flush=True)
+    print(f"Source {MODEL} at {commit}", flush=True)
     license_file = work / "LICENSE"
     subprocess.run(CURL + [f"{base}/LICENSE", "-o", license_file], check=True)
+    return commit, entries, base
+
+
+def download(url, chunk, start, end, size):
+    length = end - start + 1
+    result = subprocess.check_output(CURL + [
+        "--range", f"{start}-{end}", "--max-filesize", str(length),
+        "-o", chunk, "-w", "%{response_code} %header{content-range}", url,
+    ], text=True).strip()
+    if result != f"206 bytes {start}-{end}/{size}" and not (length == size and result == "200"):
+        raise ValueError(f"Unexpected range response: {result}")
+    if chunk.stat().st_size != length:
+        raise ValueError(f"Wrong length for {url} at {start}")
+
+
+def check_source(revision, work):
+    """Check filenames, upstream hashes, GGUF headers and ranged access on the runner."""
+    commit, entries, base = source(revision, work)
+    sample = work / "sample"
+    for name in FILES:
+        size = entries[name]["lfs"]["size"]
+        download(f"{base}/{name}", sample, 0, 1023, size)
+        if sample.read_bytes()[:4] != b"GGUF":
+            raise ValueError(f"Missing GGUF header in {name}")
+        download(f"{base}/{name}", sample, size - 1024, size - 1, size)
+        print(f"Verified ranges for {name} ({size} bytes, revision {commit})")
+
+
+def publish(repo, revision, part_size, work):
+    commit, entries, base = source(revision, work)
+    license_file = work / "LICENSE"
     tag = f"ud-iq2-xs-{commit[:12]}-{part_size // 1_000_000}mb"
     index = {"model": MODEL, "revision": commit, "files": {}}
     chunk = work / "chunk"
@@ -94,14 +125,7 @@ def publish(repo, revision, part_size, work):
             end = min(start + part_size, size) - 1
             length = end - start + 1
             print(f"{name} bytes {start}-{end}/{size}", flush=True)
-            result = subprocess.check_output(CURL + [
-                "--range", f"{start}-{end}", "--max-filesize", str(length),
-                "-o", chunk, "-w", "%{response_code} %header{content-range}", f"{base}/{name}",
-            ], text=True).strip()
-            if result != f"206 bytes {start}-{end}/{size}" and not (length == size and result == "200"):
-                raise ValueError(f"Unexpected range response: {result}")
-            if chunk.stat().st_size != length:
-                raise ValueError(f"Wrong length for {name} part {i}")
+            download(f"{base}/{name}", chunk, start, end, size)
             sha = digest(chunk, whole)
             if end + 1 == size and whole.hexdigest() != lfs["sha256"]:
                 raise ValueError(f"Hugging Face SHA-256 mismatch for {name}")
@@ -192,6 +216,7 @@ def restore(image, dest, work):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("check")
     package = commands.add_parser("publish")
     package.add_argument("repo")
     package.add_argument("--revision", default="main")
@@ -201,7 +226,9 @@ def main():
     fetch.add_argument("dest", type=Path)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        if args.command == "publish":
+        if args.command == "check":
+            check_source("main", Path(tmp))
+        elif args.command == "publish":
             if not 500 <= args.part_mb <= 4800:
                 parser.error("--part-mb must be between 500 and 4800")
             publish(args.repo, args.revision, args.part_mb * 1_000_000, Path(tmp))

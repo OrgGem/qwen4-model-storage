@@ -5,6 +5,10 @@ Workflow **Package Qwen4 for GHCR** tải hai shard `UD-IQ2_XS` và
 Các image OCI chỉ chứa dữ liệu và giấy phép của model. Máy chạy inference vẫn dùng
 Dockerfile và volume `/models` có sẵn trong repo.
 
+Khi đẩy thay đổi workflow hoặc script, job `check-source` chỉ kiểm tra metadata,
+giấy phép, header GGUF và 1 KiB ở mỗi đầu file. Chỉ thao tác **Run workflow** mới
+đóng gói toàn bộ model và ghi vào GHCR.
+
 ## Chạy trên GitHub
 
 1. Đưa workflow lên nhánh mặc định. Trong **Actions → Package Qwen4 for GHCR → Run workflow**,
