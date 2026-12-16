@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tarfile
 import tempfile
 import time
@@ -20,6 +21,13 @@ FILES = (
 )
 SOURCE = "https://github.com/" + os.getenv("GITHUB_REPOSITORY", "OrgGem/qwen4-model-storage")
 CURL = ["curl", "-fsSL", "--retry", "4", "--connect-timeout", "30", "--max-time", "1200"]
+
+
+def fetch(url, *options):
+    result = subprocess.run([*CURL, *options, url], capture_output=True, text=True)
+    if result.returncode:
+        raise RuntimeError(f"{url}: {result.stderr.strip()}")
+    return result.stdout.strip()
 
 
 def digest(path, whole=None):
@@ -69,7 +77,7 @@ def source(revision, work):
     if not re.fullmatch(r"main|[0-9a-f]{40}", revision):
         raise ValueError("Expected main or a full Hugging Face commit SHA")
     url = f"{HUB}/api/models/{MODEL}/revision/{revision}?blobs=true"
-    meta = json.loads(subprocess.check_output(CURL + [url]))
+    meta = json.loads(fetch(url))
     commit = meta["sha"]
     if not re.fullmatch(r"[0-9a-f]{40}", commit) or revision not in ("main", commit):
         raise ValueError("Unexpected model revision")
@@ -77,22 +85,23 @@ def source(revision, work):
     for name in FILES:
         lfs = entries.get(name, {}).get("lfs", {})
         if not re.fullmatch(r"[0-9a-f]{64}", lfs.get("sha256", "")) or lfs.get("size", 0) <= 0:
-            raise ValueError(f"Missing file or LFS integrity metadata for {name} at {commit}")
+            found = [p for p in entries if "IQ2_XS" in p or "mmproj" in p]
+            raise ValueError(f"Missing file or LFS metadata for {name} at {commit}. Candidates: {found}")
     base = f"{HUB}/{MODEL}/resolve/{commit}"
     print(f"Source {MODEL} at {commit}", flush=True)
     license_file = work / "LICENSE"
-    subprocess.run(CURL + [f"{base}/LICENSE", "-o", license_file], check=True)
+    fetch(f"{base}/LICENSE", "-o", license_file)
     return commit, entries, base
 
 
 def download(url, chunk, start, end, size):
     length = end - start + 1
-    result = subprocess.check_output(CURL + [
+    result = fetch(url,
         "--range", f"{start}-{end}", "--max-filesize", str(length),
-        "-o", chunk, "-w", "%{response_code} %header{content-range}", url,
-    ], text=True).strip()
+        "-o", chunk, "-w", "%{response_code} %header{content-range}",
+    )
     if result != f"206 bytes {start}-{end}/{size}" and not (length == size and result == "200"):
-        raise ValueError(f"Unexpected range response: {result}")
+        raise ValueError(f"{url} requested bytes {start}-{end}/{size}, got {result}")
     if chunk.stat().st_size != length:
         raise ValueError(f"Wrong length for {url} at {start}")
 
@@ -237,4 +246,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as exc:
+        if os.getenv("GITHUB_ACTIONS") == "true":
+            message = str(exc).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+            print(f"::error::{type(exc).__name__}: {message}", file=sys.stderr)
+        raise
